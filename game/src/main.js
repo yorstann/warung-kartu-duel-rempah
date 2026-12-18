@@ -1,4 +1,8 @@
 // Warung Kartu: Duel Rempah — game loop and input.
+// Module map: cards.js (card data + deck), engine.js (duel state, rules and
+// card effects), ai.js (opponent play choice), art.js (spice artwork),
+// render.js (table, cards, HUD, screens), shots.js (staged screenshot runs),
+// audio.js (synth sound effects), main.js (this file: loop + input).
 // Screens: title -> choose a card -> both cards flip -> result banner -> next
 // round, until one warung's Nyawa reaches 0. Mouse and keyboard both work.
 
@@ -84,7 +88,7 @@ function nextRound() {
 // ---- layout ---------------------------------------------------------------
 
 const HAND_CARD = { w: 138, h: 196, y: 512 };
-const ARENA = { w: 164, h: 236, y: 266 };
+const ARENA = { w: 172, h: 244, y: 258 };
 
 function handLayout(count) {
   const gap = Math.min(150, (980 - HAND_CARD.w) / Math.max(1, count - 1 || 1));
@@ -103,8 +107,8 @@ function opponentHandLayout(count) {
 
 function arenaLayout() {
   return {
-    player: { x: W / 2 - ARENA.w - 12, y: ARENA.y, w: ARENA.w, h: ARENA.h },
-    opponent: { x: W / 2 + 12, y: ARENA.y, w: ARENA.w, h: ARENA.h },
+    player: { x: W / 2 - ARENA.w - 6, y: ARENA.y, w: ARENA.w, h: ARENA.h },
+    opponent: { x: W / 2 + 6, y: ARENA.y, w: ARENA.w, h: ARENA.h },
   };
 }
 
@@ -218,7 +222,7 @@ function drawPlayScreen(now) {
   }
   if (ui.screen === 'over') {
     drawEndScreen(ctx, snap, state.winner === 'player');
-    ui.buttons.again = { x: W / 2 - 140, y: 466, w: 280, h: 58 };
+    ui.buttons.again = { x: W / 2 - 140, y: 544, w: 280, h: 48 };
   }
 }
 

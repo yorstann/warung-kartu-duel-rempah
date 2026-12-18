@@ -305,15 +305,23 @@ export function drawCard(ctx, cardId, x, y, w, h, opts = {}) {
   ctx.fill();
 
   if (opts.dim) {
-    // unaffordable: desaturate toward grey-brown so the coin system reads
+    // unaffordable: fully desaturate, then darken — the same treatment for
+    // every card whose cost exceeds the coins in hand, whatever its colours
+    ctx.save();
     rr(ctx, x, y, w, h, 13);
-    ctx.fillStyle = 'rgba(62,54,46,0.48)';
-    ctx.fill();
+    ctx.clip();
+    ctx.globalCompositeOperation = 'saturation';
+    ctx.fillStyle = '#808080';
+    ctx.fillRect(x, y, w, h);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = 'rgba(40,32,24,0.32)';
+    ctx.fillRect(x, y, w, h);
+    ctx.restore();
   }
   if (opts.doubled) {
-    // big Sambal ×2 pill, readable at thumbnail size, clear of the power seal
-    const pw = w * 0.34, ph = h * 0.13;
-    const px = x + w * 0.06, py = y + h * 0.6;
+    // big Sambal ×2 pill, readable at 320x180, clear of the power seal
+    const pw = w * 0.46, ph = h * 0.17;
+    const px = x + w * 0.05, py = y + h * 0.56;
     const pill = ctx.createLinearGradient(px, py, px, py + ph);
     pill.addColorStop(0, '#ff7a4d');
     pill.addColorStop(1, '#b30f06');
@@ -438,23 +446,23 @@ export function drawHud(ctx, snap) {
 
 export function drawBanner(ctx, text, sub = '') {
   ctx.save();
-  const w = Math.min(760, 90 + text.length * 17);
-  const x = W / 2 - w / 2, y = 186;
-  rr(ctx, x, y, w, sub ? 58 : 46, 14);
-  ctx.fillStyle = 'rgba(24,12,2,0.9)';
+  const w = Math.min(680, 80 + text.length * 14.5);
+  const x = W / 2 - w / 2, y = 188;
+  rr(ctx, x, y, w, sub ? 52 : 42, 14);
+  ctx.fillStyle = 'rgba(24,12,2,0.88)';
   ctx.fill();
   ctx.strokeStyle = '#f7c948';
   ctx.lineWidth = 2.5;
   ctx.stroke();
   ctx.fillStyle = '#fff6e8';
-  ctx.font = `bold 26px ${FONT}`;
+  ctx.font = `bold 23px ${FONT}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(text, W / 2, y + 22);
+  ctx.fillText(text, W / 2, y + 19);
   if (sub) {
-    ctx.font = `bold 15px ${FONT}`;
+    ctx.font = `bold 14px ${FONT}`;
     ctx.fillStyle = '#f7e3b0';
-    ctx.fillText(sub, W / 2, y + 46);
+    ctx.fillText(sub, W / 2, y + 40);
   }
   ctx.restore();
 }
@@ -518,19 +526,39 @@ export function drawTitle(ctx, t = 0) {
     ctx.restore();
   });
   drawButton(ctx, W / 2 - 150, 560, 300, 64, 'MULAI DUEL', { primary: true });
+  // utility cards introduced up front, with what they do
+  drawCard(ctx, 'teh', 128, 548, 92, 132, {});
+  drawCard(ctx, 'pasartutup', W - 220, 548, 92, 132, {});
   ctx.save();
   ctx.fillStyle = '#f7e3b0';
-  ctx.font = `bold 17px ${FONT}`;
+  ctx.font = `bold 16px ${FONT}`;
   ctx.textAlign = 'center';
-  ctx.fillText('Klik kartu untuk memilih · Enter untuk memainkan · P untuk pas', W / 2, 662);
+  ctx.fillText('Teh Manis: pulih 4 nyawa · Pasar Tutup: lawan pas ronde berikutnya', W / 2, 646);
+  ctx.font = `bold 15px ${FONT}`;
+  ctx.fillText('Klik kartu untuk memilih · Enter untuk memainkan · P untuk pas', W / 2, 672);
   ctx.restore();
+}
+
+function finalRoundNotes(snap, won) {
+  const notes = [];
+  const unaffordable = snap.player.hand
+    .filter((id) => CARDS[id].power > 0 && CARDS[id].cost > snap.player.coins)
+    .sort((a, b) => CARDS[b].power - CARDS[a].power)[0];
+  if (!won && unaffordable) {
+    notes.push(`${CARDS[unaffordable].name} (biaya ${CARDS[unaffordable].cost}) tak terjangkau — koin ${snap.player.coins}`);
+  }
+  const tehRound = (snap.history ?? []).find((e) => e.playerCard === 'teh');
+  if (tehRound) notes.push(`Teh Manis dipakai ronde ${tehRound.round} — pulih 4 nyawa`);
+  const tutupRound = (snap.history ?? []).find((e) => e.playerCard === 'pasartutup');
+  if (tutupRound) notes.push(`Pasar Tutup dipakai ronde ${tutupRound.round} — lawan pas ronde berikutnya`);
+  return notes;
 }
 
 export function drawEndScreen(ctx, snap, won) {
   ctx.save();
   ctx.fillStyle = 'rgba(12,5,0,0.72)';
   ctx.fillRect(0, 0, W, H);
-  const pw = 640, ph = 430, px = W / 2 - pw / 2, py = 130;
+  const pw = 680, ph = 512, px = W / 2 - pw / 2, py = 88;
   rr(ctx, px, py, pw, ph, 20);
   const g = ctx.createLinearGradient(px, py, px, py + ph);
   g.addColorStop(0, '#3d2408');
@@ -543,31 +571,58 @@ export function drawEndScreen(ctx, snap, won) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = won ? '#ffe98a' : '#e8b48a';
-  ctx.font = `bold 58px ${FONT}`;
-  ctx.fillText(won ? 'WARUNG JUARA!' : 'WARUNG TUTUP…', W / 2, py + 62);
+  ctx.font = `bold 54px ${FONT}`;
+  ctx.fillText(won ? 'WARUNG JUARA!' : 'WARUNG TUTUP…', W / 2, py + 50);
   // spice trophy / closed sign
   if (won) {
-    drawSpiceArt(ctx, 'cabai', W / 2 - 70, py + 96, 140, 120);
-    drawSpiceArt(ctx, 'kunyit', W / 2 - 150, py + 120, 110, 95);
-    drawSpiceArt(ctx, 'pala', W / 2 + 40, py + 120, 110, 95);
+    drawSpiceArt(ctx, 'cabai', W / 2 - 55, py + 78, 110, 92);
+    drawSpiceArt(ctx, 'kunyit', W / 2 - 135, py + 96, 90, 78);
+    drawSpiceArt(ctx, 'pala', W / 2 + 45, py + 96, 90, 78);
   } else {
-    drawSpiceArt(ctx, 'pasartutup', W / 2 - 75, py + 100, 150, 120);
+    drawSpiceArt(ctx, 'pasartutup', W / 2 - 62, py + 80, 124, 96);
   }
+
+  // the decisive final round, shown not hidden: both cards + the arithmetic
+  const a = snap.arena;
+  const r = snap.lastResult;
+  if (a && r) {
+    ctx.fillStyle = '#f7e3b0';
+    ctx.font = `bold 16px ${FONT}`;
+    ctx.fillText('RONDE TERAKHIR', W / 2, py + 180);
+    const mw = 88, mh = 126, my = py + 204;
+    ctx.font = `bold 13px ${FONT}`;
+    ctx.fillText('KAMU', W / 2 - 110, my - 4);
+    ctx.fillText('LAWAN', W / 2 + 110, my - 4);
+    if (a.player.cardId) drawCard(ctx, a.player.cardId, W / 2 - 92 - mw / 2, my + 8, mw, mh, { doubled: a.player.sambal });
+    if (a.opponent.cardId) drawCard(ctx, a.opponent.cardId, W / 2 + 92 - mw / 2, my + 8, mw, mh, { doubled: a.opponent.sambal });
+    ctx.fillStyle = '#ffe98a';
+    ctx.font = `bold 24px ${FONT}`;
+    ctx.fillText('VS', W / 2, my + 70);
+    const pName = a.player.cardId ? CARDS[a.player.cardId].name : 'Pas';
+    const oName = a.opponent.cardId ? CARDS[a.opponent.cardId].name : 'Pas';
+    const selisih = Math.abs(r.pPower - r.oPower);
+    ctx.fillStyle = '#fff6e8';
+    ctx.font = `bold 20px ${FONT}`;
+    ctx.fillText(`Ronde ${r.round} — Kamu: ${pName} ${r.pPower} · Lawan: ${oName} ${r.oPower} · Selisih ${selisih}`, W / 2, py + 356);
+  }
+  ctx.font = `bold 16px ${FONT}`;
+  ctx.fillStyle = '#f7e3b0';
+  finalRoundNotes(snap, won).forEach((note, i) => {
+    ctx.fillText(note, W / 2, py + 382 + i * 22);
+  });
+
   ctx.fillStyle = '#fff6e8';
   const stats = won
     ? [`${snap.round} ronde`, `Total damage ${snap.totalDamageDealt}`, `Nyawa tersisa ${snap.player.hp}`]
     : [`${snap.round} ronde`, `Nyawa lawan tersisa ${snap.opponent.hp}`, `Total damage ${snap.totalDamageDealt}`];
   const statLine = stats.join('   ·   ');
-  let statSize = 24;
+  let statSize = 23;
   ctx.font = `bold ${statSize}px ${FONT}`;
   while (ctx.measureText(statLine).width > pw - 70 && statSize > 14) {
     statSize -= 1;
     ctx.font = `bold ${statSize}px ${FONT}`;
   }
-  ctx.fillText(statLine, W / 2, py + 262);
-  ctx.font = `bold 18px ${FONT}`;
-  ctx.fillStyle = '#f7e3b0';
-  ctx.fillText(won ? 'Rempahmu paling pedas di pasar malam ini.' : 'Pedagang lawan merebut pelangganmu malam ini.', W / 2, py + 300);
+  ctx.fillText(statLine, W / 2, py + 436);
   ctx.restore();
-  drawButton(ctx, W / 2 - 140, py + 336, 280, 58, 'DUEL LAGI', { primary: true });
+  drawButton(ctx, W / 2 - 140, py + 456, 280, 48, 'DUEL LAGI', { primary: true });
 }

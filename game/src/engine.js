@@ -207,5 +207,10 @@ export function snapshot(state) {
     arena: state.arena,
     lastResult: state.lastResult,
     totalDamageDealt: state.player.totalDamageDealt,
+    history: state.log.map((e) => ({
+      round: e.round,
+      playerCard: e.playerPlay?.cardId ?? null,
+      opponentCard: e.opponentPlay?.cardId ?? null,
+    })),
   };
 }
