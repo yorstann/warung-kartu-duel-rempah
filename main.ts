@@ -1,4 +1,4 @@
-// Warung Kartu: Duel Rempah — hand-in program (Node 22, standard library only).
+// Festival Rempah: Duel Kartu Lampion — hand-in program (Node 22, standard library only).
 // Copies game/ and screenshots/ beside this file into /output and writes
 // /output/dossier.json with the kit's buildDossier, so the judge reads the
 // same dossier the scorer rebuilds. Outside the grader, MAKEFUN_OUTPUT_DIR
@@ -29,4 +29,4 @@ const caps: DossierCaps = {
 };
 
 writeFileSync(join(out, 'dossier.json'), buildDossier(out, caps));
-console.log('Warung Kartu: game/, screenshots/ and dossier.json written to', out);
+console.log('Festival Rempah: game/, screenshots/ and dossier.json written to', out);

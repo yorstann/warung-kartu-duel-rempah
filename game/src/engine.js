@@ -1,4 +1,4 @@
-// Duel engine for Warung Kartu: Duel Rempah.
+// Duel engine for Festival Rempah: Duel Kartu Lampion.
 //
 // Rules (locked):
 // - Each warung starts with 20 Nyawa (life). At 0 or below you lose.

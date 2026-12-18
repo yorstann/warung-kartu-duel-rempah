@@ -21,8 +21,8 @@ function stagedDeck(neededInOrder, seed) {
 
 const RUN_A = {
   seed: 101,
-  playerNeeded: ['cabai', 'cengkeh', 'serai', 'jahe', 'cabai', 'sambal', 'kunyit', 'pala', 'cabai', 'jahe'],
-  opponentNeeded: ['lada', 'kunyit', 'pala', 'cengkeh', 'jahe', 'serai', 'cabai', 'kunyit', 'lada'],
+  playerNeeded: ['cabai', 'cengkeh', 'serai', 'jahe', 'cabai', 'sambal', 'kunyit', 'pasartutup', 'cabai', 'jahe'],
+  opponentNeeded: ['lada', 'kunyit', 'pala', 'cengkeh', 'jahe', 'serai', 'cabai', 'lada'],
   plays: [
     [{ cardId: 'cabai' }, { cardId: 'lada' }],
     [{ cardId: 'cengkeh' }, { cardId: 'kunyit' }],
@@ -30,12 +30,14 @@ const RUN_A = {
     [{ cardId: 'jahe' }, { cardId: 'cengkeh' }],
     [{ cardId: 'cabai', sambal: true }, { cardId: 'jahe' }],
     [{ cardId: 'kunyit' }, { cardId: 'serai' }],
-    [{ cardId: 'pala' }, { cardId: 'cabai' }],
-    [{ cardId: 'cabai' }, { cardId: 'kunyit' }],
+    [{ cardId: 'pasartutup' }, { cardId: 'cabai' }],
+    [{ cardId: 'cabai' }, { cardId: null }],
     [{ cardId: 'jahe' }, { cardId: 'lada' }],
   ],
-  // expected [playerHp, opponentHp] after each round, from the locked rules
-  expectedHp: [[20, 17], [20, 14], [13, 14], [11, 14], [11, 8], [11, 6], [11, 3], [11, 1], [11, 0]],
+  // expected [playerHp, opponentHp] after each round, from the locked rules.
+  // Round 7 plays Pasar Tutup: the player takes Cabai's 5, then the opponent
+  // is forced to pass round 8, which the win screen's history note proves.
+  expectedHp: [[20, 17], [20, 14], [13, 14], [11, 14], [11, 8], [11, 6], [6, 6], [6, 1], [6, 0]],
 };
 
 // Run B: natural seeded game, seed 8790. The player policy is greedy —

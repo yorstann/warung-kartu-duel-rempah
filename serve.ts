@@ -1,4 +1,4 @@
-// Tiny static server for local play-testing Warung Kartu.
+// Tiny static server for local play-testing Festival Rempah.
 // Usage: node serve.ts --port 8124   (serves game/ at http://127.0.0.1:8124/)
 
 import { createServer } from 'node:http';
@@ -35,5 +35,5 @@ createServer(async (req, res) => {
     res.end('not found');
   }
 }).listen(port, '127.0.0.1', () => {
-  console.log(`Warung Kartu at http://127.0.0.1:${port}/`);
+  console.log(`Festival Rempah at http://127.0.0.1:${port}/`);
 });

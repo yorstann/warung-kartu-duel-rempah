@@ -1,4 +1,4 @@
-// Warung Kartu: Duel Rempah — game loop and input.
+// Festival Rempah: Duel Kartu Lampion — game loop and input.
 // Module map: cards.js (card data + deck), engine.js (duel state, rules and
 // card effects), ai.js (opponent play choice), art.js (spice artwork),
 // render.js (table, cards, HUD, screens), shots.js (staged screenshot runs),
@@ -87,8 +87,8 @@ function nextRound() {
 
 // ---- layout ---------------------------------------------------------------
 
-const HAND_CARD = { w: 138, h: 196, y: 512 };
-const ARENA = { w: 172, h: 244, y: 258 };
+const HAND_CARD = { w: 146, h: 208, y: 504 };
+const ARENA = { w: 176, h: 252, y: 252 };
 
 function handLayout(count) {
   const gap = Math.min(150, (980 - HAND_CARD.w) / Math.max(1, count - 1 || 1));
@@ -124,14 +124,14 @@ function sambalBox(arenaBox, side) {
 
 function resultBannerText(r) {
   if (r.tie) return { text: `Daya ${r.pPower} vs ${r.oPower} — Seri!`, sub: 'Tidak ada damage. Kedua pihak +1 koin.' };
-  if (r.damageToOpponent > 0) return { text: `Daya ${r.pPower} vs ${r.oPower} — Lawan −${r.damageToOpponent}`, sub: 'Nyawa Warung lawan berkurang.' };
-  return { text: `Daya ${r.pPower} vs ${r.oPower} — Kamu −${r.damageToPlayer}`, sub: 'Nyawa Warungmu berkurang.' };
+  if (r.damageToOpponent > 0) return { text: `Daya ${r.pPower} vs ${r.oPower} — Lawan −${r.damageToOpponent}`, sub: 'Nyawa Lapak lawan berkurang.' };
+  return { text: `Daya ${r.pPower} vs ${r.oPower} — Kamu −${r.damageToPlayer}`, sub: 'Nyawa Lapakmu berkurang.' };
 }
 
 function drawPlayScreen(now) {
   const state = ui.state;
   const snap = snapshot(state);
-  drawTable(ctx, now);
+  drawTable(ctx, now, ui.screen === 'over' && state.winner === 'opponent');
   drawHud(ctx, snap);
 
   // opponent hand as card backs
@@ -250,7 +250,7 @@ function drawStaged(now) {
   if (!staged) { drawTitle(ctx, now); return; }
   ui.state = staged.state;
   const snap = staged.snap;
-  drawTable(ctx, now);
+  drawTable(ctx, now, staged.end === 'lose');
   drawHud(ctx, snap);
   opponentHandLayout(snap.opponent.hand.length).forEach((b) => drawCardBack(ctx, b.x, b.y, b.w, b.h));
   const arena = arenaLayout();

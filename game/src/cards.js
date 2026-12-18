@@ -1,4 +1,4 @@
-// Card catalogue for Warung Kartu: Duel Rempah.
+// Card catalogue for Festival Rempah: Duel Kartu Lampion.
 // Every card has a coin cost, a Daya Rasa (flavour power) and an effect.
 // `copies` is how many of the card each 26-card deck holds.
 
