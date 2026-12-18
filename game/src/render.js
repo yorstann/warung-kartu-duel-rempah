@@ -544,18 +544,28 @@ export function drawSambalLink(ctx, fromBox, toBox, totalPower) {
   ctx.fill();
   ctx.shadowBlur = 0;
   const label = `×2 → ${totalPower}`;
-  ctx.font = `bold 20px ${FONT}`;
-  const tw = ctx.measureText(label).width + 20;
-  rr(ctx, (x1 + x2) / 2 - tw / 2, y - 38, tw, 28, 8);
-  ctx.fillStyle = 'rgba(8,8,36,0.92)';
+  ctx.font = `bold 23px ${FONT}`;
+  const tw = ctx.measureText(label).width + 26;
+  const chipX = (x1 + x2) / 2 - tw / 2, chipY = y - 50;
+  ctx.shadowColor = 'rgba(0,0,0,0.55)';
+  ctx.shadowBlur = 10;
+  ctx.shadowOffsetY = 3;
+  rr(ctx, chipX, chipY, tw, 34, 9);
+  ctx.fillStyle = 'rgba(8,8,36,0.96)';
   ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 0;
   ctx.strokeStyle = '#ffd76a';
-  ctx.lineWidth = 1.5;
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+  rr(ctx, chipX + 3, chipY + 3, tw - 6, 28, 7);
+  ctx.strokeStyle = 'rgba(255,233,138,0.5)';
+  ctx.lineWidth = 1.2;
   ctx.stroke();
   ctx.fillStyle = '#ffe98a';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(label, (x1 + x2) / 2, y - 23);
+  ctx.fillText(label, (x1 + x2) / 2, chipY + 18);
   ctx.restore();
 }
 
