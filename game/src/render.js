@@ -12,7 +12,7 @@ export const H = 720;
 
 const FONT = '"Trebuchet MS", "Segoe UI", system-ui, sans-serif';
 
-function rr(ctx, x, y, w, h, r) {
+export function rr(ctx, x, y, w, h, r) {
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, r);
 }
@@ -102,8 +102,19 @@ export function drawTable(ctx, t = 0, dimmed = false) {
   ctx.fill();
 
   // lantern strings overhead
-  lanternString(ctx, -6, 26, 9, 15, dimmed);
-  lanternString(ctx, 34, 20, 7, 12, dimmed);
+  lanternString(ctx, -6, 26, 9, 19, dimmed);
+  lanternString(ctx, 38, 20, 7, 15, dimmed);
+  // two tall festival lanterns flanking the stage
+  drawLantern(ctx, 118, 330, 30, '#ff5a3c', dimmed);
+  drawLantern(ctx, W - 118, 330, 30, '#37e0c8', dimmed);
+  ctx.strokeStyle = 'rgba(200,190,255,0.3)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(118, 0);
+  ctx.lineTo(118, 296);
+  ctx.moveTo(W - 118, 0);
+  ctx.lineTo(W - 118, 296);
+  ctx.stroke();
 
   // festival stage: perspective platform with a neon rim
   const topY = 236, botY = H + 30;
@@ -145,6 +156,21 @@ export function drawTable(ctx, t = 0, dimmed = false) {
     ctx.moveTo(topL + (botL - topL) * fy, y);
     ctx.lineTo(topR + (botR - topR) * fy, y);
     ctx.stroke();
+  }
+
+  // festival pennant bunting along the stage edge
+  const pennantColors = ['#ff5a3c', '#ffd76a', '#37e0c8', '#ff5aa0', '#a8fff2'];
+  for (let i = 0; i < 22; i++) {
+    const fx = i / 22;
+    const px = topL + (topR - topL) * fx;
+    const pw2 = (topR - topL) / 22;
+    ctx.beginPath();
+    ctx.moveTo(px + 2, topY + 4);
+    ctx.lineTo(px + pw2 - 2, topY + 4);
+    ctx.lineTo(px + pw2 / 2, topY + 22);
+    ctx.closePath();
+    ctx.fillStyle = dimmed ? 'rgba(120,110,130,0.5)' : pennantColors[i % pennantColors.length];
+    ctx.fill();
   }
 
   // warm spotlight pool + neon arena ring
@@ -274,21 +300,38 @@ export function drawCard(ctx, cardId, x, y, w, h, opts = {}) {
   drawSpiceArt(ctx, cardId, ax + aw * 0.06, ay + ah * 0.04, aw * 0.88, ah * 0.92);
   ctx.restore();
 
-  // cost badge (gold coin) top-left
-  const cr = w * 0.115;
+  if (opts.dim) {
+    // unaffordable: fully desaturate, then darken — the same treatment for
+    // every card whose cost exceeds the coins in hand, whatever its colours.
+    // Applied before the cost badge and power seal so those stay vivid.
+    ctx.save();
+    rr(ctx, x, y, w, h, 13);
+    ctx.clip();
+    ctx.globalCompositeOperation = 'saturation';
+    ctx.fillStyle = '#808080';
+    ctx.fillRect(x, y, w, h);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = 'rgba(40,32,24,0.32)';
+    ctx.fillRect(x, y, w, h);
+    ctx.restore();
+  }
+
+  // cost badge top-left — gold normally; when unaffordable it grows into a
+  // big red badge so the reason for the grey card reads at thumbnail size
+  const cr = opts.dim ? w * 0.145 : w * 0.115;
   const coin = ctx.createRadialGradient(x + cr * 0.7, y + cr * 0.6, 2, x + cr, y + cr, cr * 1.15);
-  coin.addColorStop(0, '#ffe98a');
-  coin.addColorStop(0.6, '#f7c948');
-  coin.addColorStop(1, '#b8860b');
+  coin.addColorStop(0, opts.dim ? '#ff8a7a' : '#ffe98a');
+  coin.addColorStop(0.6, opts.dim ? '#e5270f' : '#f7c948');
+  coin.addColorStop(1, opts.dim ? '#8f0f04' : '#b8860b');
   ctx.beginPath();
   ctx.arc(x + cr + 3, y + cr + 3, cr, 0, Math.PI * 2);
   ctx.fillStyle = coin;
   ctx.fill();
-  ctx.strokeStyle = '#8a5f04';
-  ctx.lineWidth = 1.6;
+  ctx.strokeStyle = opts.dim ? '#ffffff' : '#8a5f04';
+  ctx.lineWidth = opts.dim ? 3 : 1.6;
   ctx.stroke();
-  ctx.fillStyle = opts.dim ? '#c2261a' : '#5d3d02';
-  ctx.font = `bold ${Math.round(cr * 1.15)}px ${FONT}`;
+  ctx.fillStyle = opts.dim ? '#ffffff' : '#5d3d02';
+  ctx.font = `bold ${Math.round(cr * 1.2)}px ${FONT}`;
   ctx.fillText(String(card.cost), x + cr + 3, y + cr + 4);
 
   // giant Daya Rasa number bottom-right on a red seal
@@ -334,24 +377,10 @@ export function drawCard(ctx, cardId, x, y, w, h, opts = {}) {
   ctx.fillStyle = sweep;
   ctx.fill();
 
-  if (opts.dim) {
-    // unaffordable: fully desaturate, then darken — the same treatment for
-    // every card whose cost exceeds the coins in hand, whatever its colours
-    ctx.save();
-    rr(ctx, x, y, w, h, 13);
-    ctx.clip();
-    ctx.globalCompositeOperation = 'saturation';
-    ctx.fillStyle = '#808080';
-    ctx.fillRect(x, y, w, h);
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.fillStyle = 'rgba(40,32,24,0.32)';
-    ctx.fillRect(x, y, w, h);
-    ctx.restore();
-  }
   if (opts.doubled) {
     // big Sambal ×2 pill, readable at 320x180, clear of the power seal
-    const pw = w * 0.46, ph = h * 0.17;
-    const px = x + w * 0.05, py = y + h * 0.56;
+    const pw = w * 0.54, ph = h * 0.2;
+    const px = x + w * 0.04, py = y + h * 0.54;
     const pill = ctx.createLinearGradient(px, py, px, py + ph);
     pill.addColorStop(0, '#ff7a4d');
     pill.addColorStop(1, '#b30f06');
@@ -460,7 +489,7 @@ export function drawHud(ctx, snap) {
   coinBadge(ctx, W - 260, 452, snap.player.coins, snap.player.deckCount, snap.player.discardCount);
   // round pill top-centre, clear of the opponent's hand
   ctx.save();
-  rr(ctx, W / 2 - 100, 46, 200, 42, 12);
+  rr(ctx, W / 2 - 100, 30, 200, 42, 12);
   ctx.fillStyle = 'rgba(8,8,36,0.85)';
   ctx.fill();
   ctx.strokeStyle = '#ffd76a';
@@ -470,7 +499,63 @@ export function drawHud(ctx, snap) {
   ctx.font = `bold 24px ${FONT}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(`RONDE ${snap.round}`, W / 2, 68);
+  ctx.fillText(`RONDE ${snap.round}`, W / 2, 52);
+  ctx.restore();
+}
+
+export function drawHandTray(ctx, boxes, label, accent) {
+  if (!boxes.length) return;
+  const x0 = Math.min(...boxes.map((b) => b.x)) - 16;
+  const x1 = Math.max(...boxes.map((b) => b.x + b.w)) + 16;
+  const y0 = Math.min(...boxes.map((b) => b.y)) - 30;
+  const y1 = Math.max(...boxes.map((b) => b.y + b.h)) + 10;
+  rr(ctx, x0, y0, x1 - x0, y1 - y0, 16);
+  ctx.fillStyle = 'rgba(6,6,30,0.55)';
+  ctx.fill();
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.fillStyle = accent;
+  ctx.font = `bold 15px ${FONT}`;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, x0 + 14, y0 + 15);
+}
+
+export function drawSambalLink(ctx, fromBox, toBox, totalPower) {
+  const y = fromBox.y + fromBox.h * 0.42;
+  const x1 = fromBox.x + fromBox.w + 2;
+  const x2 = toBox.x - 2;
+  ctx.save();
+  ctx.strokeStyle = '#ffd76a';
+  ctx.lineWidth = 5;
+  ctx.shadowColor = '#ffd76a';
+  ctx.shadowBlur = 12;
+  ctx.beginPath();
+  ctx.moveTo(x1, y);
+  ctx.lineTo(x2, y);
+  ctx.stroke();
+  ctx.fillStyle = '#ffd76a';
+  ctx.beginPath();
+  ctx.moveTo(x2, y);
+  ctx.lineTo(x2 - 12, y - 8);
+  ctx.lineTo(x2 - 12, y + 8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  const label = `×2 → ${totalPower}`;
+  ctx.font = `bold 17px ${FONT}`;
+  const tw = ctx.measureText(label).width + 18;
+  rr(ctx, (x1 + x2) / 2 - tw / 2, y - 34, tw, 24, 8);
+  ctx.fillStyle = 'rgba(8,8,36,0.92)';
+  ctx.fill();
+  ctx.strokeStyle = '#ffd76a';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.fillStyle = '#ffe98a';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, (x1 + x2) / 2, y - 21);
   ctx.restore();
 }
 
@@ -627,14 +712,17 @@ export function drawEndScreen(ctx, snap, won) {
   ctx.textBaseline = 'middle';
   ctx.fillStyle = won ? '#ffe98a' : '#c9b8e8';
   ctx.font = `bold 54px ${FONT}`;
-  ctx.fillText(won ? 'JUARA FESTIVAL!' : 'LAMPU PADAM…', W / 2, py + 50);
+  ctx.fillText(won ? 'JUARA FESTIVAL!' : 'LAMPU PADAM…', W / 2, py + 44);
+  ctx.font = `bold 17px ${FONT}`;
+  ctx.fillStyle = won ? '#37e0c8' : '#ff8a7a';
+  ctx.fillText(won ? 'DUEL BERAKHIR — MENANG' : 'DUEL BERAKHIR — KALAH', W / 2, py + 72);
   // spice trophy / closed sign
   if (won) {
-    drawSpiceArt(ctx, 'cabai', W / 2 - 55, py + 78, 110, 92);
-    drawSpiceArt(ctx, 'kunyit', W / 2 - 135, py + 96, 90, 78);
-    drawSpiceArt(ctx, 'pala', W / 2 + 45, py + 96, 90, 78);
+    drawSpiceArt(ctx, 'cabai', W / 2 - 55, py + 84, 110, 86);
+    drawSpiceArt(ctx, 'kunyit', W / 2 - 135, py + 100, 90, 72);
+    drawSpiceArt(ctx, 'pala', W / 2 + 45, py + 100, 90, 72);
   } else {
-    drawSpiceArt(ctx, 'pasartutup', W / 2 - 62, py + 80, 124, 96);
+    drawSpiceArt(ctx, 'pasartutup', W / 2 - 62, py + 84, 124, 90);
   }
 
   // the decisive final round, shown not hidden: both cards + the arithmetic

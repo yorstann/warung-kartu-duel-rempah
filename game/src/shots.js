@@ -182,6 +182,28 @@ export function verifyStagedRuns() {
   return checks;
 }
 
+// Explicit 26-card reconciliation for every staged shot, computed from the
+// engine state behind the screenshot: deck + discard + hand for each side
+// (played arena cards already sit in the discard pile) must total 26.
+export function shotAccounting() {
+  const rows = [];
+  const addRow = (shot, state) => {
+    const snap = snapshot(state);
+    const playerTotal = snap.player.deckCount + snap.player.discardCount + snap.player.hand.length;
+    const opponentTotal = snap.opponent.deckCount + snap.opponent.discardCount + snap.opponent.hand.length;
+    rows.push({
+      shot,
+      player: { deck: snap.player.deckCount, discard: snap.player.discardCount, hand: snap.player.hand.length, total: playerTotal },
+      opponent: { deck: snap.opponent.deckCount, discard: snap.opponent.discardCount, hand: snap.opponent.hand.length, total: opponentTotal },
+      combined: playerTotal + opponentTotal,
+    });
+  };
+  addRow('01-duel-cover.jpg (Run A round 5 result)', playRun(RUN_A, 5).state);
+  addRow('03-win.jpg (Run A final)', playRun(RUN_A).state);
+  addRow('04-lose.jpg (Run B final)', playRunB().state);
+  return rows;
+}
+
 export function stagedShot(name) {
   if (name === 'duel') {
     const { state } = playRun(RUN_A, 5);

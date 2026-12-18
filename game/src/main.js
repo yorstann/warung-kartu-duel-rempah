@@ -14,6 +14,7 @@ import { sfx } from './audio.js';
 import {
   W, H, drawTable, drawCard, drawCardBack, drawFlippingCard,
   drawHud, drawBanner, drawButton, drawTitle, drawEndScreen,
+  drawHandTray, drawSambalLink, rr,
 } from './render.js';
 
 const canvas = document.getElementById('game');
@@ -102,7 +103,7 @@ function opponentHandLayout(count) {
   const gap = Math.min(76, (640 - w) / Math.max(1, count - 1 || 1));
   const total = w + gap * (count - 1);
   const x0 = W / 2 - total / 2;
-  return Array.from({ length: count }, (_, i) => ({ x: x0 + i * gap, y: 92, w, h: 90 }));
+  return Array.from({ length: count }, (_, i) => ({ x: x0 + i * gap, y: 104, w, h: 90 }));
 }
 
 function arenaLayout() {
@@ -128,14 +129,49 @@ function resultBannerText(r) {
   return { text: `Daya ${r.pPower} vs ${r.oPower} — Kamu −${r.damageToPlayer}`, sub: 'Nyawa Lapakmu berkurang.' };
 }
 
+function playedCount(snap) {
+  const a = snap.arena;
+  if (!a) return 0;
+  return (a.player.cardId ? 1 : 0) + (a.player.sambal ? 1 : 0);
+}
+
+function handLabel(snap) {
+  const played = playedCount(snap);
+  const base = `TANGANMU · ${snap.player.hand.length} KARTU`;
+  return played ? `${base} · ${played} DIMAINKAN DI ARENA` : base;
+}
+
+function drawZoneLabels(ctx, snap) {
+  // opponent hand tray + label
+  const backs = opponentHandLayout(snap.opponent.hand.length);
+  drawHandTray(ctx, backs, `TANGAN LAWAN · ${snap.opponent.hand.length} KARTU`, '#ff5aa0');
+  backs.forEach((b) => drawCardBack(ctx, b.x, b.y, b.w, b.h));
+  // arena chip
+  ctx.save();
+  ctx.font = 'bold 15px "Trebuchet MS", Verdana, sans-serif';
+  const label = 'ARENA';
+  const tw = ctx.measureText(label).width + 24;
+  rr(ctx, 992 - tw / 2, 362, tw, 24, 8);
+  ctx.fillStyle = 'rgba(8,8,36,0.85)';
+  ctx.fill();
+  ctx.strokeStyle = '#37e0c8';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.fillStyle = '#a8fff2';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, 992, 375);
+  ctx.restore();
+}
+
 function drawPlayScreen(now) {
   const state = ui.state;
   const snap = snapshot(state);
   drawTable(ctx, now, ui.screen === 'over' && state.winner === 'opponent');
   drawHud(ctx, snap);
 
-  // opponent hand as card backs
-  opponentHandLayout(snap.opponent.hand.length).forEach((b) => drawCardBack(ctx, b.x, b.y, b.w, b.h));
+  // opponent hand as card backs in a labelled tray, arena chip
+  drawZoneLabels(ctx, snap);
 
   const arena = arenaLayout();
   ctx.save();
@@ -171,13 +207,13 @@ function drawPlayScreen(now) {
     const progress = ui.screen === 'flipping' ? Math.min(1, (now - ui.flipStart) / 650) : 1;
     if (a.player.cardId) {
       drawFlippingCard(ctx, a.player.cardId, arena.player.x, arena.player.y, ARENA.w, ARENA.h, progress, { doubled: a.player.sambal });
-      if (a.player.sambal && progress > 0.5) { const sb = sambalBox(arena.player, 'player'); drawCard(ctx, 'sambal', sb.x, sb.y, sb.w, sb.h, { lift: 6 }); }
+      if (a.player.sambal && progress > 0.5) { const sb = sambalBox(arena.player, 'player'); drawCard(ctx, 'sambal', sb.x, sb.y, sb.w, sb.h, { lift: 6 }); drawSambalLink(ctx, sb, arena.player, CARDS[a.player.cardId].power * 2); }
     } else {
       drawPassToken(arena.player, a.player.forced);
     }
     if (a.opponent.cardId) {
       drawFlippingCard(ctx, a.opponent.cardId, arena.opponent.x, arena.opponent.y, ARENA.w, ARENA.h, progress, { doubled: a.opponent.sambal });
-      if (a.opponent.sambal && progress > 0.5) { const sb = sambalBox(arena.opponent, 'opponent'); drawCard(ctx, 'sambal', sb.x, sb.y, sb.w, sb.h, { lift: 6 }); }
+      if (a.opponent.sambal && progress > 0.5) { const sb = sambalBox(arena.opponent, 'opponent'); drawCard(ctx, 'sambal', sb.x, sb.y, sb.w, sb.h, { lift: 6 }); drawSambalLink(ctx, arena.opponent, sb, CARDS[a.opponent.cardId].power * 2); }
     } else {
       drawPassToken(arena.opponent, a.opponent.forced);
     }
@@ -252,7 +288,7 @@ function drawStaged(now) {
   const snap = staged.snap;
   drawTable(ctx, now, staged.end === 'lose');
   drawHud(ctx, snap);
-  opponentHandLayout(snap.opponent.hand.length).forEach((b) => drawCardBack(ctx, b.x, b.y, b.w, b.h));
+  drawZoneLabels(ctx, snap);
   const arena = arenaLayout();
   ctx.save();
   ctx.font = 'bold 17px "Trebuchet MS", sans-serif';
@@ -265,14 +301,16 @@ function drawStaged(now) {
   if (a) {
     if (a.player.cardId) {
       drawCard(ctx, a.player.cardId, arena.player.x, arena.player.y, ARENA.w, ARENA.h, { lift: 8, doubled: a.player.sambal });
-      if (a.player.sambal) { const sb = sambalBox(arena.player, 'player'); drawCard(ctx, 'sambal', sb.x, sb.y, sb.w, sb.h, { lift: 6 }); }
+      if (a.player.sambal) { const sb = sambalBox(arena.player, 'player'); drawCard(ctx, 'sambal', sb.x, sb.y, sb.w, sb.h, { lift: 6 }); drawSambalLink(ctx, sb, arena.player, (snap.lastResult?.pPower ?? CARDS[a.player.cardId].power * 2)); }
     }
     if (a.opponent.cardId) {
       drawFlippingCard(ctx, a.opponent.cardId, arena.opponent.x, arena.opponent.y, ARENA.w, ARENA.h, staged.flip, { doubled: a.opponent.sambal });
     }
   }
   if (staged.banner) drawBanner(ctx, staged.banner, staged.bannerSub);
-  handLayout(snap.player.hand.length).forEach((b, i) => {
+  const stagedBoxes = handLayout(snap.player.hand.length);
+  drawHandTray(ctx, stagedBoxes, handLabel(snap), '#37e0c8');
+  stagedBoxes.forEach((b, i) => {
     const id = snap.player.hand[i];
     drawCard(ctx, id, b.x, b.y, b.w, b.h, { dim: CARDS[id].cost > snap.player.coins });
   });
