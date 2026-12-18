@@ -1,0 +1,43 @@
+# Warung Kartu — Duel Rempah
+
+[![Make.fun](https://make.fun/badge/best-card-game-20261218-0000.svg)](https://make.fun/bounty/best-card-game-20261218-0000)
+[![Rank](https://make.fun/badge/best-card-game-20261218-0000/yorstann/warung-kartu-duel-rempah/rank.svg)](https://make.fun/bounty/best-card-game-20261218-0000)
+[![Reward](https://make.fun/badge/best-card-game-20261218-0000/yorstann/warung-kartu-duel-rempah/reward.svg)](https://make.fun/bounty/best-card-game-20261218-0000)
+
+An Indonesian spice-card duel on a wooden warung table, drawn as code
+pseudo-3D: a perspective table under a warm hanging lamp, bevelled cards
+with drop shadows and a light sweep, and real 3D-style flips when both
+cards are revealed. You duel a rival spice trader. Each round both sides
+play one card; the higher Daya Rasa (flavour power) deals the difference
+as damage to the other warung's 20 Nyawa. Coins start at 3 and grow by 2
+each round, hands start at 5 from a 26-card deck of eleven spice cards —
+Serai, Kunyit, Lada, Jahe, Cabai, Kayu Manis, Cengkeh, Pala — plus three
+specials: Sambal Super doubles your spice's power, Teh Manis heals 4,
+and Pasar Tutup forces your opponent to pass next round. Ties pay both
+sides a coin; passing banks 2 coins. The rival AI saves its Sambal Super
+for a late finisher and never sees your hand.
+
+Every number in the screenshots comes from genuine seeded runs through
+the same engine that powers the game: a 9-round win (11 Nyawa left, 21
+total damage) and a 7-round loss (opponent at 19), staged as two runs
+because the brief asks for both a win and a loss screen. The duel shot
+catches round 5 mid-flip: Cabai 5 doubled by Sambal Super to 10 against
+Jahe 4, Nyawa 11 vs 8.
+
+## How to play
+
+Open `game/index.html` in a desktop browser (or `node serve.ts` and visit
+http://127.0.0.1:8124/). Click a card to choose it, click Sambal Super to
+arm the ×2, then press MAIN (or Enter). Press P or PAS to pass and bank
+2 coins. First warung to 0 Nyawa loses.
+
+## Structure
+
+- `game/src/cards.js` — the eleven spice cards and the 26-card deck.
+- `game/src/engine.js` — locked duel rules: coins, damage, effects, ties.
+- `game/src/ai.js` — the rival trader's play selection.
+- `game/src/art.js` — code-drawn spice artwork with layered shading.
+- `game/src/render.js` — pseudo-3D table, bevelled cards, HUD, screens.
+- `game/src/shots.js` — the two staged honest runs behind the screenshots.
+- `game/src/main.js` — game loop, mouse and keyboard input.
+- `main.ts` — hands in game/, screenshots/ and dossier.json.
