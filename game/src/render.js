@@ -257,7 +257,7 @@ export function drawCard(ctx, cardId, x, y, w, h, opts = {}) {
   ctx.strokeStyle = '#8a5f04';
   ctx.lineWidth = 1.6;
   ctx.stroke();
-  ctx.fillStyle = '#5d3d02';
+  ctx.fillStyle = opts.dim ? '#c2261a' : '#5d3d02';
   ctx.font = `bold ${Math.round(cr * 1.15)}px ${FONT}`;
   ctx.fillText(String(card.cost), x + cr + 3, y + cr + 4);
 
@@ -305,14 +305,27 @@ export function drawCard(ctx, cardId, x, y, w, h, opts = {}) {
   ctx.fill();
 
   if (opts.dim) {
+    // unaffordable: desaturate toward grey-brown so the coin system reads
     rr(ctx, x, y, w, h, 13);
-    ctx.fillStyle = 'rgba(30,16,4,0.45)';
+    ctx.fillStyle = 'rgba(62,54,46,0.48)';
     ctx.fill();
   }
   if (opts.doubled) {
-    ctx.fillStyle = '#b30f06';
-    ctx.font = `bold ${Math.round(w * 0.13)}px ${FONT}`;
-    ctx.fillText('×2', x + w * 0.5, y + h * 0.72);
+    // big Sambal ×2 pill, readable at thumbnail size, clear of the power seal
+    const pw = w * 0.34, ph = h * 0.13;
+    const px = x + w * 0.06, py = y + h * 0.6;
+    const pill = ctx.createLinearGradient(px, py, px, py + ph);
+    pill.addColorStop(0, '#ff7a4d');
+    pill.addColorStop(1, '#b30f06');
+    rr(ctx, px, py, pw, ph, ph / 2);
+    ctx.fillStyle = pill;
+    ctx.fill();
+    ctx.strokeStyle = '#6e0a02';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    ctx.fillStyle = '#fff6e8';
+    ctx.font = `bold ${Math.round(ph * 0.78)}px ${FONT}`;
+    ctx.fillText('×2', px + pw / 2, py + ph / 2 + 1);
   }
   ctx.restore();
 }

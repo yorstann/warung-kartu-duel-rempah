@@ -18,12 +18,18 @@ sides a coin; passing banks 2 coins. The rival AI saves its Sambal Super
 for a late finisher and never sees your hand.
 
 Every number in the screenshots comes from genuine seeded runs through
-the same engine that powers the game: a 9-round win (11 Nyawa left, 21
-total damage) and a 7-round loss (opponent at 19), staged as two runs
-because the brief asks for both a win and a loss screen. The cover shot
-is the round 5 duel mid-flip: Cabai 5 doubled by Sambal Super to 10
-against Jahe 4, Nyawa 11 vs 8, both hands and the coin/deck HUD visible.
-The title screen, win screen and loss screen follow it.
+the same engine that powers the game, staged as two runs because the
+brief asks for both a win and a loss screen. Run A wins in 9 rounds (11
+Nyawa left, 21 total damage). Run B is a natural seeded game (seed 8790)
+in which a greedy player — best affordable Daya every round, Teh Manis
+when low — still loses in 8 rounds: the rival's round-4 Pala + Sambal
+Super (16) turns the game, and in the final round the player's best
+affordable card (Kunyit 3 on 3 coins) cannot survive Cengkeh 6 at 2
+Nyawa, with the Pala in hand costing 4 and out of reach. The cover shot
+is Run A's round 5 duel mid-flip: Cabai 5 doubled by Sambal Super to 10
+against Jahe 4, Nyawa 11 vs 8, both hands and the coin/deck HUD visible,
+unaffordable hand cards dimmed. The title screen, win screen and loss
+screen follow it.
 
 ## How to play
 

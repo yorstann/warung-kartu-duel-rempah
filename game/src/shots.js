@@ -1,11 +1,16 @@
 // Staged honest runs for the screenshots. The official brief demands both a
 // win screen and a loss screen, which no single run can show, so two seeded
 // runs are staged through the real engine: Run A wins in 9 rounds, Run B
-// loses in 7. Decks are ordered so the scripted plays are always in hand;
-// every number on screen is computed by the engine, never typed in.
+// loses in 8. Run A's decks are ordered so its scripted plays are always in
+// hand. Run B is a natural seeded game (seed 8790) found by programmatic
+// search: the player plays greedily (best affordable power, heals when low)
+// and still loses to the AI's Pala + Sambal Super counter, ending with an
+// unaffordable Pala and 2 coins — no saving card was held back. Every
+// number on screen is computed by the engine, never typed in.
 
-import { buildDeckIds } from './cards.js';
-import { createGame, startRound, resolveRound, snapshot } from './engine.js';
+import { CARDS, buildDeckIds } from './cards.js';
+import { createGame, startRound, resolveRound, snapshot, legalPlays, playPower, playCost } from './engine.js';
+import { chooseOpponentPlay } from './ai.js';
 import { makeRng, shuffle } from './random.js';
 
 function stagedDeck(neededInOrder, seed) {
@@ -33,21 +38,69 @@ const RUN_A = {
   expectedHp: [[20, 17], [20, 14], [13, 14], [11, 14], [11, 8], [11, 6], [11, 3], [11, 1], [11, 0]],
 };
 
-const RUN_B = {
-  seed: 202,
-  playerNeeded: ['lada', 'kunyit', 'cabai', 'serai', 'jahe', 'serai', 'lada'],
-  opponentNeeded: ['cabai', 'cengkeh', 'jahe', 'serai', 'pala', 'cabai', 'sambal', 'kunyit'],
-  plays: [
-    [{ cardId: 'lada' }, { cardId: 'cabai' }],
-    [{ cardId: 'kunyit' }, { cardId: 'cengkeh' }],
-    [{ cardId: 'cabai' }, { cardId: 'jahe' }],
-    [{ cardId: 'serai' }, { cardId: 'serai' }],
-    [{ cardId: 'jahe' }, { cardId: 'pala' }],
-    [{ cardId: 'serai' }, { cardId: 'cabai', sambal: true }],
-    [{ cardId: 'lada' }, { cardId: 'kunyit' }],
-  ],
-  expectedHp: [[17, 20], [14, 20], [14, 19], [14, 19], [10, 19], [1, 19], [0, 19]],
-};
+// Run B: natural seeded game, seed 8790. The player policy is greedy —
+// best affordable Daya, Teh Manis when at 6 Nyawa or less — and the AI is
+// the game's own opponent. The loss is credible: the AI's round-4
+// Pala + Sambal Super (16) turns the game, and in the final round the
+// player's best affordable card (Kunyit 3, with 3 coins) cannot survive
+// Cengkeh 6 at 2 Nyawa; the Pala in hand costs 4 and stays unplayable.
+export const RUN_B_SEED = 8790;
+
+export function greedyPlayerPlay(state) {
+  const side = state.player;
+  const plays = legalPlays(state, side);
+  const heal = plays.find((p) => p.cardId === 'teh');
+  if (side.hp <= 6 && heal) return heal;
+  let best = plays[0];
+  let bestKey = -Infinity;
+  for (const p of plays) {
+    const key = playPower(p) * 10 - playCost(p) + (p.cardId === 'serai' ? 0.5 : 0);
+    if (key > bestKey) { bestKey = key; best = p; }
+  }
+  return best;
+}
+
+function survivesVs(hp, play, oppPower) {
+  let h = hp;
+  if (play.cardId && CARDS[play.cardId].effect === 'heal') h = Math.min(20, h + 4);
+  return h - Math.max(0, oppPower - playPower(play)) > 0;
+}
+
+export function playRunB() {
+  const state = createGame({ seed: RUN_B_SEED });
+  const trace = [];
+  let finalCheck = null;
+  while (state.phase !== 'over' && state.round < 40) {
+    startRound(state);
+    const hpStart = state.player.hp;
+    const coinsStart = state.player.coins;
+    const legal = legalPlays(state, state.player);
+    const maxPower = Math.max(...legal.map(playPower));
+    const pp = greedyPlayerPlay(state);
+    const op = chooseOpponentPlay(state);
+    const oppPower = playPower(op);
+    resolveRound(state, pp, op);
+    trace.push({
+      round: state.round,
+      playerPlay: pp, opponentPlay: op,
+      pPower: playPower(pp), oPower: oppPower,
+      playerHp: Math.max(0, state.player.hp), opponentHp: Math.max(0, state.opponent.hp),
+      coinsStart, playerCoins: state.player.coins, opponentCoins: state.opponent.coins,
+      playerHand: state.player.hand.length,
+      playerDeck: state.player.deck.length,
+      playerDiscard: state.player.discard.length,
+    });
+    if (state.winner === 'opponent') {
+      finalCheck = {
+        noBlunder: playPower(pp) === maxPower || pp.cardId === 'teh',
+        unwinnable: !legal.some((p) => survivesVs(hpStart, p, oppPower)),
+        oppPower,
+        coinsStart,
+      };
+    }
+  }
+  return { state, trace, finalCheck };
+}
 
 function playRun(run, uptoRound = run.plays.length) {
   const state = createGame({
@@ -79,27 +132,51 @@ function playRun(run, uptoRound = run.plays.length) {
 
 export function verifyStagedRuns() {
   const checks = [];
-  for (const [name, run] of [['A', RUN_A], ['B', RUN_B]]) {
-    const { state, trace } = playRun(run);
-    trace.forEach((row, i) => {
-      const [ehp, eohp] = run.expectedHp[i];
-      checks.push({
-        name: `Run ${name} round ${row.round} hp ${row.playerHp}/${row.opponentHp} == ${ehp}/${eohp}`,
-        ok: row.playerHp === ehp && row.opponentHp === eohp,
-      });
-      checks.push({
-        name: `Run ${name} round ${row.round} hand+deck+discard == 26`,
-        ok: row.playerHand + row.playerDeck + row.playerDiscard === 26,
-      });
+  const a = playRun(RUN_A);
+  a.trace.forEach((row, i) => {
+    const [ehp, eohp] = RUN_A.expectedHp[i];
+    checks.push({
+      name: `Run A round ${row.round} hp ${row.playerHp}/${row.opponentHp} == ${ehp}/${eohp}`,
+      ok: row.playerHp === ehp && row.opponentHp === eohp,
     });
     checks.push({
-      name: `Run ${name} winner`,
-      ok: state.winner === (name === 'A' ? 'player' : 'opponent'),
+      name: `Run A round ${row.round} hand+deck+discard == 26`,
+      ok: row.playerHand + row.playerDeck + row.playerDiscard === 26,
     });
-  }
-  const a = playRun(RUN_A);
+  });
+  checks.push({ name: 'Run A winner player', ok: a.state.winner === 'player' });
   checks.push({ name: 'Run A total damage 21', ok: a.state.player.totalDamageDealt === 21 });
   checks.push({ name: 'Run A final hand 3', ok: a.state.player.hand.length === 3 });
+
+  const b = playRunB();
+  b.trace.forEach((row) => {
+    checks.push({
+      name: `Run B round ${row.round} hand+deck+discard == 26`,
+      ok: row.playerHand + row.playerDeck + row.playerDiscard === 26,
+    });
+  });
+  const hand = b.state.player.hand;
+  const powerCards = hand.filter((id) => CARDS[id].power > 0);
+  const bestCard = powerCards.length
+    ? powerCards.reduce((x, y) => (CARDS[x].power >= CARDS[y].power ? x : y))
+    : null;
+  checks.push({ name: 'Run B winner opponent', ok: b.state.winner === 'opponent' });
+  checks.push({ name: 'Run B lasts 8 rounds', ok: b.trace.length === 8 });
+  checks.push({ name: 'Run B opponent ends at 10 Nyawa', ok: b.state.opponent.hp === 10 });
+  checks.push({ name: 'Run B final round unwinnable with every legal play', ok: b.finalCheck.unwinnable });
+  checks.push({ name: 'Run B final play is the best affordable (no blunder)', ok: b.finalCheck.noBlunder });
+  checks.push({
+    name: 'Run B final coins below best hand card cost',
+    ok: !bestCard || b.state.player.coins < CARDS[bestCard].cost,
+  });
+  checks.push({
+    name: 'Run B no affordable saving card in final hand',
+    ok: !hand.some((id) => CARDS[id].power > b.finalCheck.oppPower && CARDS[id].cost <= b.finalCheck.coinsStart),
+  });
+  checks.push({
+    name: 'Run B no affordable Teh Manis at the end',
+    ok: !(hand.includes('teh') && CARDS.teh.cost <= b.finalCheck.coinsStart),
+  });
   return checks;
 }
 
@@ -113,10 +190,10 @@ export function stagedShot(name) {
     return { state, snap: snapshot(state), flip: 1, end: 'win' };
   }
   if (name === 'lose') {
-    const { state } = playRun(RUN_B);
+    const { state } = playRunB();
     return { state, snap: snapshot(state), flip: 1, end: 'lose' };
   }
   return null;
 }
 
-export { RUN_A, RUN_B, playRun };
+export { RUN_A, playRun };

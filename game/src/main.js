@@ -103,9 +103,17 @@ function opponentHandLayout(count) {
 
 function arenaLayout() {
   return {
-    player: { x: W / 2 - ARENA.w - 26, y: ARENA.y, w: ARENA.w, h: ARENA.h },
-    opponent: { x: W / 2 + 26, y: ARENA.y, w: ARENA.w, h: ARENA.h },
+    player: { x: W / 2 - ARENA.w - 12, y: ARENA.y, w: ARENA.w, h: ARENA.h },
+    opponent: { x: W / 2 + 12, y: ARENA.y, w: ARENA.w, h: ARENA.h },
   };
+}
+
+// Sambal Super stands beside its spice at full duel height so the combo
+// reads at thumbnail size.
+function sambalBox(arenaBox, side) {
+  return side === 'player'
+    ? { x: arenaBox.x - ARENA.w - 14, y: arenaBox.y, w: ARENA.w, h: ARENA.h }
+    : { x: arenaBox.x + ARENA.w + 14, y: arenaBox.y, w: ARENA.w, h: ARENA.h };
 }
 
 // ---- drawing --------------------------------------------------------------
@@ -139,7 +147,7 @@ function drawPlayScreen(now) {
     const play = currentPlay();
     if (play) {
       drawCard(ctx, play.cardId, arena.player.x, arena.player.y, ARENA.w, ARENA.h, { lift: 10, doubled: play.sambal });
-      if (play.sambal) drawCard(ctx, 'sambal', arena.player.x - 118, arena.player.y + 30, 104, 150, { lift: 6 });
+      if (play.sambal) { const sb = sambalBox(arena.player, 'player'); drawCard(ctx, 'sambal', sb.x, sb.y, sb.w, sb.h, { lift: 6 }); }
     } else {
       ctx.save();
       ctx.strokeStyle = 'rgba(255,230,170,0.5)';
@@ -159,13 +167,13 @@ function drawPlayScreen(now) {
     const progress = ui.screen === 'flipping' ? Math.min(1, (now - ui.flipStart) / 650) : 1;
     if (a.player.cardId) {
       drawFlippingCard(ctx, a.player.cardId, arena.player.x, arena.player.y, ARENA.w, ARENA.h, progress, { doubled: a.player.sambal });
-      if (a.player.sambal && progress > 0.5) drawCard(ctx, 'sambal', arena.player.x - 118, arena.player.y + 30, 104, 150, { lift: 6 });
+      if (a.player.sambal && progress > 0.5) { const sb = sambalBox(arena.player, 'player'); drawCard(ctx, 'sambal', sb.x, sb.y, sb.w, sb.h, { lift: 6 }); }
     } else {
       drawPassToken(arena.player, a.player.forced);
     }
     if (a.opponent.cardId) {
       drawFlippingCard(ctx, a.opponent.cardId, arena.opponent.x, arena.opponent.y, ARENA.w, ARENA.h, progress, { doubled: a.opponent.sambal });
-      if (a.opponent.sambal && progress > 0.5) drawCard(ctx, 'sambal', arena.opponent.x + ARENA.w + 14, arena.opponent.y + 30, 104, 150, { lift: 6 });
+      if (a.opponent.sambal && progress > 0.5) { const sb = sambalBox(arena.opponent, 'opponent'); drawCard(ctx, 'sambal', sb.x, sb.y, sb.w, sb.h, { lift: 6 }); }
     } else {
       drawPassToken(arena.opponent, a.opponent.forced);
     }
@@ -185,7 +193,7 @@ function drawPlayScreen(now) {
     drawCard(ctx, id, b.x, b.y, b.w, b.h, {
       lift: i === ui.selected ? 22 : i === ui.hover ? 10 : 0,
       selected: i === ui.selected || (isSambalCard && ui.sambalOn),
-      dim: !affordable && !isSambalCard,
+      dim: !affordable,
     });
   });
 
@@ -253,7 +261,7 @@ function drawStaged(now) {
   if (a) {
     if (a.player.cardId) {
       drawCard(ctx, a.player.cardId, arena.player.x, arena.player.y, ARENA.w, ARENA.h, { lift: 8, doubled: a.player.sambal });
-      if (a.player.sambal) drawCard(ctx, 'sambal', arena.player.x - 118, arena.player.y + 30, 104, 150, { lift: 6 });
+      if (a.player.sambal) { const sb = sambalBox(arena.player, 'player'); drawCard(ctx, 'sambal', sb.x, sb.y, sb.w, sb.h, { lift: 6 }); }
     }
     if (a.opponent.cardId) {
       drawFlippingCard(ctx, a.opponent.cardId, arena.opponent.x, arena.opponent.y, ARENA.w, ARENA.h, staged.flip, { doubled: a.opponent.sambal });
@@ -261,7 +269,8 @@ function drawStaged(now) {
   }
   if (staged.banner) drawBanner(ctx, staged.banner, staged.bannerSub);
   handLayout(snap.player.hand.length).forEach((b, i) => {
-    drawCard(ctx, snap.player.hand[i], b.x, b.y, b.w, b.h, {});
+    const id = snap.player.hand[i];
+    drawCard(ctx, id, b.x, b.y, b.w, b.h, { dim: CARDS[id].cost > snap.player.coins });
   });
   if (staged.end) drawEndScreen(ctx, snap, staged.end === 'win');
 }
