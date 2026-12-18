@@ -14,7 +14,7 @@ import { sfx } from './audio.js';
 import {
   W, H, drawTable, drawCard, drawCardBack, drawFlippingCard,
   drawHud, drawBanner, drawButton, drawTitle, drawEndScreen,
-  drawHandTray, drawSambalLink, rr,
+  drawHandTray, drawSambalLink, drawCoverBackdrop, drawHeroBanner, rr,
 } from './render.js';
 
 const canvas = document.getElementById('game');
@@ -88,7 +88,7 @@ function nextRound() {
 
 // ---- layout ---------------------------------------------------------------
 
-const HAND_CARD = { w: 146, h: 200, y: 508 };
+const HAND_CARD = { w: 140, h: 170, y: 540 };
 const ARENA = { w: 176, h: 252, y: 252 };
 
 function handLayout(count) {
@@ -299,49 +299,54 @@ function drawStaged(now) {
   ui.state = staged.state;
   const snap = staged.snap;
   drawTable(ctx, now, staged.end === 'lose');
+  if (staged.hero) drawCoverBackdrop(ctx);
   drawHud(ctx, snap);
   drawZoneLabels(ctx, snap);
-  const midFlip = staged.flip && typeof staged.flip === 'object';
-  const arena = midFlip ? coverArenaLayout() : arenaLayout();
-  ctx.save();
-  ctx.font = 'bold 17px "Trebuchet MS", sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#ffe98a';
-  ctx.fillText('KARTUMU', arena.player.x + arena.w / 2, arena.y - 12);
-  ctx.fillText('KARTU LAWAN', arena.opponent.x + arena.w / 2, arena.y - 12);
-  ctx.restore();
   const a = staged.state.arena;
-  if (a) {
-    if (midFlip) {
-      // real mid-animation frame: both cards caught mid-flip with motion
-      // ghosts from earlier flip positions, combo already linked
-      const drawWithTrail = (id, box, progress, opts) => {
-        for (const [gp, alpha, dx] of [[progress - 0.2, 0.28, -12], [progress - 0.1, 0.48, -6]]) {
-          ctx.save();
-          ctx.globalAlpha = alpha;
-          drawFlippingCard(ctx, id, box.x + dx, box.y, box.w, box.h, Math.max(0.02, gp), opts);
-          ctx.restore();
-        }
-        drawFlippingCard(ctx, id, box.x, box.y, box.w, box.h, progress, opts);
-      };
-      if (a.player.cardId) {
-        if (a.player.sambal) { const sb = sambalBox(arena.player, 'player'); drawCard(ctx, 'sambal', sb.x, sb.y, sb.w, sb.h, { lift: 6 }); }
-        drawWithTrail(a.player.cardId, arena.player, staged.flip.player, { doubled: a.player.sambal });
-        if (a.player.sambal) { const sb = sambalBox(arena.player, 'player'); drawSambalLink(ctx, sb, arena.player, CARDS[a.player.cardId].power * 2); }
-      }
-      if (a.opponent.cardId) {
-        drawWithTrail(a.opponent.cardId, arena.opponent, staged.flip.opponent, { doubled: a.opponent.sambal });
-      }
-    } else {
-      if (a.player.cardId) {
-        drawCard(ctx, a.player.cardId, arena.player.x, arena.player.y, ARENA.w, ARENA.h, { lift: 8, doubled: a.player.sambal });
-        if (a.player.sambal) { const sb = sambalBox(arena.player, 'player'); drawCard(ctx, 'sambal', sb.x, sb.y, sb.w, sb.h, { lift: 6 }); drawSambalLink(ctx, sb, arena.player, (snap.lastResult?.pPower ?? CARDS[a.player.cardId].power * 2)); }
-      }
-      if (a.opponent.cardId) {
-        drawFlippingCard(ctx, a.opponent.cardId, arena.opponent.x, arena.opponent.y, ARENA.w, ARENA.h, staged.flip, { doubled: a.opponent.sambal });
-      }
+  if (staged.hero && a) {
+    // Hero cover: one oversize Cabai + Sambal Super combo dominating the
+    // frame against a giant lantern, Jahe smaller at the right, decisive
+    // result banner — built to win the 320x180 thumbnail in one second.
+    const heroBox = { x: 240, y: 120, w: 240, h: 320 };
+    const sambalHero = { x: 130, y: 160, w: 210, h: 300 };
+    const jaheBox = { x: 840, y: 250, w: 190, h: 272 };
+    ctx.save();
+    ctx.translate(sambalHero.x + sambalHero.w / 2, sambalHero.y + sambalHero.h / 2);
+    ctx.rotate(-0.1);
+    drawCard(ctx, 'sambal', -sambalHero.w / 2, -sambalHero.h / 2, sambalHero.w, sambalHero.h, { lift: 6 });
+    ctx.restore();
+    drawCard(ctx, a.player.cardId, heroBox.x, heroBox.y, heroBox.w, heroBox.h, { lift: 14, doubled: true });
+    drawSambalLink(ctx, sambalHero, heroBox, 10);
+    ctx.save();
+    ctx.translate(jaheBox.x + jaheBox.w / 2, jaheBox.y + jaheBox.h / 2);
+    ctx.rotate(0.05);
+    drawCard(ctx, a.opponent.cardId, -jaheBox.w / 2, -jaheBox.h / 2, jaheBox.w, jaheBox.h, { lift: 6 });
+    ctx.restore();
+    ctx.save();
+    ctx.font = 'bold 19px "Trebuchet MS", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffe98a';
+    ctx.fillText('KARTUMU', heroBox.x + heroBox.w / 2, heroBox.y - 14);
+    ctx.fillText('KARTU LAWAN', jaheBox.x + jaheBox.w / 2, jaheBox.y - 14);
+    ctx.restore();
+  } else if (a) {
+    const arena = arenaLayout();
+    ctx.save();
+    ctx.font = 'bold 17px "Trebuchet MS", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffe98a';
+    ctx.fillText('KARTUMU', arena.player.x + arena.w / 2, arena.y - 12);
+    ctx.fillText('KARTU LAWAN', arena.opponent.x + arena.w / 2, arena.y - 12);
+    ctx.restore();
+    if (a.player.cardId) {
+      drawCard(ctx, a.player.cardId, arena.player.x, arena.player.y, ARENA.w, ARENA.h, { lift: 8, doubled: a.player.sambal });
+      if (a.player.sambal) { const sb = sambalBox(arena.player, 'player'); drawCard(ctx, 'sambal', sb.x, sb.y, sb.w, sb.h, { lift: 6 }); drawSambalLink(ctx, sb, arena.player, (snap.lastResult?.pPower ?? CARDS[a.player.cardId].power * 2)); }
+    }
+    if (a.opponent.cardId) {
+      drawFlippingCard(ctx, a.opponent.cardId, arena.opponent.x, arena.opponent.y, ARENA.w, ARENA.h, staged.flip ?? 1, { doubled: a.opponent.sambal });
     }
   }
+  if (staged.hero) drawHeroBanner(ctx, 'DAYA 10 vs 4 — LAWAN −6', 'Sambal Super: Cabai 5 ×2 = 10');
   if (staged.banner) drawBanner(ctx, staged.banner, staged.bannerSub);
   const stagedBoxes = handLayout(snap.player.hand.length);
   drawHandTray(ctx, stagedBoxes, handLabel(snap), '#37e0c8');

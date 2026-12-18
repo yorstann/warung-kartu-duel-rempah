@@ -569,6 +569,58 @@ export function drawSambalLink(ctx, fromBox, toBox, totalPower) {
   ctx.restore();
 }
 
+// Cover-only hero backdrop: one giant glowing lantern with light rays
+// behind the hero combo, so the thumbnail reads in one second.
+export function drawCoverBackdrop(ctx) {
+  const cx = 640, cy = 232;
+  ctx.save();
+  for (let i = 0; i < 16; i++) {
+    const ang = (i / 16) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + Math.cos(ang - 0.06) * 560, cy + Math.sin(ang - 0.06) * 560);
+    ctx.lineTo(cx + Math.cos(ang + 0.06) * 560, cy + Math.sin(ang + 0.06) * 560);
+    ctx.closePath();
+    ctx.fillStyle = i % 2 ? 'rgba(255,180,60,0.07)' : 'rgba(255,90,160,0.06)';
+    ctx.fill();
+  }
+  const halo = ctx.createRadialGradient(cx, cy, 10, cx, cy, 300);
+  halo.addColorStop(0, 'rgba(255,215,106,0.4)');
+  halo.addColorStop(1, 'rgba(255,215,106,0)');
+  ctx.fillStyle = halo;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 300, 0, Math.PI * 2);
+  ctx.fill();
+  drawLantern(ctx, cx, cy, 110, '#ff5a3c');
+  ctx.restore();
+}
+
+export function drawHeroBanner(ctx, text, sub) {
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = `bold 38px ${FONT}`;
+  const tw = ctx.measureText(text).width + 70;
+  const x = W / 2 - tw / 2, y = 446;
+  ctx.shadowColor = 'rgba(0,0,0,0.6)';
+  ctx.shadowBlur = 14;
+  ctx.shadowOffsetY = 4;
+  rr(ctx, x, y, tw, 68, 16);
+  ctx.fillStyle = 'rgba(8,8,36,0.94)';
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 0;
+  ctx.strokeStyle = '#ffd76a';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.fillStyle = '#ffe98a';
+  ctx.fillText(text, W / 2, y + 27);
+  ctx.font = `bold 19px ${FONT}`;
+  ctx.fillStyle = '#a8fff2';
+  ctx.fillText(sub, W / 2, y + 53);
+  ctx.restore();
+}
+
 export function drawBanner(ctx, text, sub = '') {
   ctx.save();
   const w = Math.min(680, 80 + text.length * 14.5);
