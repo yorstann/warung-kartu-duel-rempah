@@ -20,9 +20,10 @@ for a late finisher and never sees your hand.
 Every number in the screenshots comes from genuine seeded runs through
 the same engine that powers the game: a 9-round win (11 Nyawa left, 21
 total damage) and a 7-round loss (opponent at 19), staged as two runs
-because the brief asks for both a win and a loss screen. The duel shot
-catches round 5 mid-flip: Cabai 5 doubled by Sambal Super to 10 against
-Jahe 4, Nyawa 11 vs 8.
+because the brief asks for both a win and a loss screen. The cover shot
+is the round 5 duel mid-flip: Cabai 5 doubled by Sambal Super to 10
+against Jahe 4, Nyawa 11 vs 8, both hands and the coin/deck HUD visible.
+The title screen, win screen and loss screen follow it.
 
 ## How to play
 
