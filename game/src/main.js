@@ -88,7 +88,7 @@ function nextRound() {
 
 // ---- layout ---------------------------------------------------------------
 
-const HAND_CARD = { w: 146, h: 208, y: 504 };
+const HAND_CARD = { w: 146, h: 200, y: 508 };
 const ARENA = { w: 176, h: 252, y: 252 };
 
 function handLayout(count) {
@@ -106,8 +106,20 @@ function opponentHandLayout(count) {
   return Array.from({ length: count }, (_, i) => ({ x: x0 + i * gap, y: 104, w, h: 90 }));
 }
 
+// Oversized hero layout for the cover shot: arena cards dominate the frame
+// so the combo reads in one second at thumbnail size.
+function coverArenaLayout() {
+  const w = 192, h = 266, y = 222;
+  return {
+    w, h, y,
+    player: { x: 466, y, w, h },
+    opponent: { x: 670, y, w, h },
+  };
+}
+
 function arenaLayout() {
   return {
+    w: ARENA.w, h: ARENA.h, y: ARENA.y,
     player: { x: W / 2 - ARENA.w - 6, y: ARENA.y, w: ARENA.w, h: ARENA.h },
     opponent: { x: W / 2 + 6, y: ARENA.y, w: ARENA.w, h: ARENA.h },
   };
@@ -117,8 +129,8 @@ function arenaLayout() {
 // reads at thumbnail size.
 function sambalBox(arenaBox, side) {
   return side === 'player'
-    ? { x: arenaBox.x - ARENA.w - 14, y: arenaBox.y, w: ARENA.w, h: ARENA.h }
-    : { x: arenaBox.x + ARENA.w + 14, y: arenaBox.y, w: ARENA.w, h: ARENA.h };
+    ? { x: arenaBox.x - arenaBox.w - 14, y: arenaBox.y, w: arenaBox.w, h: arenaBox.h }
+    : { x: arenaBox.x + arenaBox.w + 14, y: arenaBox.y, w: arenaBox.w, h: arenaBox.h };
 }
 
 // ---- drawing --------------------------------------------------------------
@@ -289,22 +301,45 @@ function drawStaged(now) {
   drawTable(ctx, now, staged.end === 'lose');
   drawHud(ctx, snap);
   drawZoneLabels(ctx, snap);
-  const arena = arenaLayout();
+  const midFlip = staged.flip && typeof staged.flip === 'object';
+  const arena = midFlip ? coverArenaLayout() : arenaLayout();
   ctx.save();
   ctx.font = 'bold 17px "Trebuchet MS", sans-serif';
   ctx.textAlign = 'center';
   ctx.fillStyle = '#ffe98a';
-  ctx.fillText('KARTUMU', arena.player.x + ARENA.w / 2, arena.y - 12);
-  ctx.fillText('KARTU LAWAN', arena.opponent.x + ARENA.w / 2, arena.y - 12);
+  ctx.fillText('KARTUMU', arena.player.x + arena.w / 2, arena.y - 12);
+  ctx.fillText('KARTU LAWAN', arena.opponent.x + arena.w / 2, arena.y - 12);
   ctx.restore();
   const a = staged.state.arena;
   if (a) {
-    if (a.player.cardId) {
-      drawCard(ctx, a.player.cardId, arena.player.x, arena.player.y, ARENA.w, ARENA.h, { lift: 8, doubled: a.player.sambal });
-      if (a.player.sambal) { const sb = sambalBox(arena.player, 'player'); drawCard(ctx, 'sambal', sb.x, sb.y, sb.w, sb.h, { lift: 6 }); drawSambalLink(ctx, sb, arena.player, (snap.lastResult?.pPower ?? CARDS[a.player.cardId].power * 2)); }
-    }
-    if (a.opponent.cardId) {
-      drawFlippingCard(ctx, a.opponent.cardId, arena.opponent.x, arena.opponent.y, ARENA.w, ARENA.h, staged.flip, { doubled: a.opponent.sambal });
+    if (midFlip) {
+      // real mid-animation frame: both cards caught mid-flip with motion
+      // ghosts from earlier flip positions, combo already linked
+      const drawWithTrail = (id, box, progress, opts) => {
+        for (const [gp, alpha, dx] of [[progress - 0.2, 0.28, -12], [progress - 0.1, 0.48, -6]]) {
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          drawFlippingCard(ctx, id, box.x + dx, box.y, box.w, box.h, Math.max(0.02, gp), opts);
+          ctx.restore();
+        }
+        drawFlippingCard(ctx, id, box.x, box.y, box.w, box.h, progress, opts);
+      };
+      if (a.player.cardId) {
+        if (a.player.sambal) { const sb = sambalBox(arena.player, 'player'); drawCard(ctx, 'sambal', sb.x, sb.y, sb.w, sb.h, { lift: 6 }); }
+        drawWithTrail(a.player.cardId, arena.player, staged.flip.player, { doubled: a.player.sambal });
+        if (a.player.sambal) { const sb = sambalBox(arena.player, 'player'); drawSambalLink(ctx, sb, arena.player, CARDS[a.player.cardId].power * 2); }
+      }
+      if (a.opponent.cardId) {
+        drawWithTrail(a.opponent.cardId, arena.opponent, staged.flip.opponent, { doubled: a.opponent.sambal });
+      }
+    } else {
+      if (a.player.cardId) {
+        drawCard(ctx, a.player.cardId, arena.player.x, arena.player.y, ARENA.w, ARENA.h, { lift: 8, doubled: a.player.sambal });
+        if (a.player.sambal) { const sb = sambalBox(arena.player, 'player'); drawCard(ctx, 'sambal', sb.x, sb.y, sb.w, sb.h, { lift: 6 }); drawSambalLink(ctx, sb, arena.player, (snap.lastResult?.pPower ?? CARDS[a.player.cardId].power * 2)); }
+      }
+      if (a.opponent.cardId) {
+        drawFlippingCard(ctx, a.opponent.cardId, arena.opponent.x, arena.opponent.y, ARENA.w, ARENA.h, staged.flip, { doubled: a.opponent.sambal });
+      }
     }
   }
   if (staged.banner) drawBanner(ctx, staged.banner, staged.bannerSub);

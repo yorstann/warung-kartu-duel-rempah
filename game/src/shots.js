@@ -150,6 +150,15 @@ export function verifyStagedRuns() {
   checks.push({ name: 'Run A total damage 21', ok: a.state.player.totalDamageDealt === 21 });
   checks.push({ name: 'Run A final hand 3', ok: a.state.player.hand.length === 3 });
 
+  const cover = snapshot(coverFlipState());
+  checks.push({ name: `cover flip hp ${cover.player.hp}/${cover.opponent.hp} == 11/14`, ok: cover.player.hp === 11 && cover.opponent.hp === 14 });
+  checks.push({ name: `cover flip coins ${cover.player.coins}/${cover.opponent.coins} == 1/0`, ok: cover.player.coins === 1 && cover.opponent.coins === 0 });
+  checks.push({ name: `cover flip hand ${cover.player.hand.length} == 3`, ok: cover.player.hand.length === 3 });
+  checks.push({
+    name: 'cover flip arena Cabai+Sambal vs Jahe',
+    ok: cover.arena.player.cardId === 'cabai' && cover.arena.player.sambal === true && cover.arena.opponent.cardId === 'jahe',
+  });
+
   const b = playRunB();
   b.trace.forEach((row) => {
     checks.push({
@@ -198,16 +207,41 @@ export function shotAccounting() {
       combined: playerTotal + opponentTotal,
     });
   };
-  addRow('01-duel-cover.jpg (Run A round 5 result)', playRun(RUN_A, 5).state);
+  addRow('01-duel-cover.jpg (Run A round 5 mid-flip)', coverFlipState());
   addRow('03-win.jpg (Run A final)', playRun(RUN_A).state);
   addRow('04-lose.jpg (Run B final)', playRunB().state);
   return rows;
 }
 
+// The cover freezes Run A's round 5 at the real mid-flip animation state:
+// both plays are committed (cards moved to the discard pile, costs paid)
+// but the round has not resolved yet, so Nyawa still reads 11 vs 14 and
+// the Cabai + Sambal Super combo is caught mid-flip with its motion trail.
+export function coverFlipState() {
+  const { state } = playRun(RUN_A, 4);
+  startRound(state);
+  const commit = (side, play) => {
+    const ids = play.sambal ? [play.cardId, 'sambal'] : [play.cardId];
+    for (const id of ids) {
+      side.hand.splice(side.hand.indexOf(id), 1);
+      side.discard.push(id);
+    }
+    side.coins -= playCost(play);
+  };
+  const playerPlay = { cardId: 'cabai', sambal: true };
+  const opponentPlay = { cardId: 'jahe' };
+  commit(state.player, playerPlay);
+  commit(state.opponent, opponentPlay);
+  state.arena = { player: playerPlay, opponent: opponentPlay };
+  state.phase = 'flip';
+  state.lastResult = null;
+  return state;
+}
+
 export function stagedShot(name) {
   if (name === 'duel') {
-    const { state } = playRun(RUN_A, 5);
-    return { state, snap: snapshot(state), flip: 0.8, banner: 'Daya 10 vs 4 — Lawan −6', bannerSub: 'Sambal Super: Cabai 5 ×2 = 10' };
+    const state = coverFlipState();
+    return { state, snap: snapshot(state), flip: { player: 0.8, opponent: 0.74 } };
   }
   if (name === 'win') {
     const { state } = playRun(RUN_A);

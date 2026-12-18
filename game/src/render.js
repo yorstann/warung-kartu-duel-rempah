@@ -102,18 +102,18 @@ export function drawTable(ctx, t = 0, dimmed = false) {
   ctx.fill();
 
   // lantern strings overhead
-  lanternString(ctx, -6, 26, 9, 19, dimmed);
-  lanternString(ctx, 38, 20, 7, 15, dimmed);
+  lanternString(ctx, -6, 26, 9, 23, dimmed);
+  lanternString(ctx, 40, 20, 7, 18, dimmed);
   // two tall festival lanterns flanking the stage
-  drawLantern(ctx, 118, 330, 30, '#ff5a3c', dimmed);
-  drawLantern(ctx, W - 118, 330, 30, '#37e0c8', dimmed);
+  drawLantern(ctx, 118, 306, 38, '#ff5a3c', dimmed);
+  drawLantern(ctx, W - 118, 306, 38, '#37e0c8', dimmed);
   ctx.strokeStyle = 'rgba(200,190,255,0.3)';
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(118, 0);
-  ctx.lineTo(118, 296);
+  ctx.lineTo(118, 264);
   ctx.moveTo(W - 118, 0);
-  ctx.lineTo(W - 118, 296);
+  ctx.lineTo(W - 118, 264);
   ctx.stroke();
 
   // festival stage: perspective platform with a neon rim
@@ -544,9 +544,9 @@ export function drawSambalLink(ctx, fromBox, toBox, totalPower) {
   ctx.fill();
   ctx.shadowBlur = 0;
   const label = `×2 → ${totalPower}`;
-  ctx.font = `bold 17px ${FONT}`;
-  const tw = ctx.measureText(label).width + 18;
-  rr(ctx, (x1 + x2) / 2 - tw / 2, y - 34, tw, 24, 8);
+  ctx.font = `bold 20px ${FONT}`;
+  const tw = ctx.measureText(label).width + 20;
+  rr(ctx, (x1 + x2) / 2 - tw / 2, y - 38, tw, 28, 8);
   ctx.fillStyle = 'rgba(8,8,36,0.92)';
   ctx.fill();
   ctx.strokeStyle = '#ffd76a';
@@ -555,7 +555,7 @@ export function drawSambalLink(ctx, fromBox, toBox, totalPower) {
   ctx.fillStyle = '#ffe98a';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(label, (x1 + x2) / 2, y - 21);
+  ctx.fillText(label, (x1 + x2) / 2, y - 23);
   ctx.restore();
 }
 

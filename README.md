@@ -30,10 +30,12 @@ still loses in 8 rounds: the rival's round-4 Pala + Sambal Super (16)
 turns the game, and in the final round the player's best affordable
 card (Kunyit 3 on 3 coins) cannot survive Cengkeh 6 at 2 Nyawa, with
 the Pala in hand costing 4 and out of reach. Both end screens show the
-decisive final round's cards and arithmetic. The cover shot is Run A's
-round 5 duel mid-flip: Cabai 5 doubled by Sambal Super to 10 against
-Jahe 4, Nyawa 11 vs 8, both hands and the coin/deck HUD visible,
-unaffordable hand cards greyed out.
+decisive final round's cards and arithmetic. The cover shot freezes Run A's
+round 5 at the real mid-flip animation state: both plays committed,
+Cabai 5 doubled by Sambal Super to 10 caught mid-flip with its motion
+trail against Jahe 4, Nyawa still 11 vs 14 before the round resolves,
+both labelled hand trays and the coin/deck HUD visible, unaffordable
+hand cards greyed out with red costs.
 
 ## How to play
 
