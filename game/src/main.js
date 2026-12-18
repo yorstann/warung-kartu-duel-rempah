@@ -307,7 +307,7 @@ function drawStaged(now) {
     // Hero cover: one oversize Cabai + Sambal Super combo dominating the
     // frame against a giant lantern, Jahe smaller at the right, decisive
     // result banner — built to win the 320x180 thumbnail in one second.
-    const heroBox = { x: 240, y: 120, w: 240, h: 320 };
+    const heroBox = { x: 240, y: 114, w: 240, h: 320 };
     const sambalHero = { x: 130, y: 160, w: 210, h: 300 };
     const jaheBox = { x: 840, y: 250, w: 190, h: 272 };
     ctx.save();
@@ -346,7 +346,7 @@ function drawStaged(now) {
       drawFlippingCard(ctx, a.opponent.cardId, arena.opponent.x, arena.opponent.y, ARENA.w, ARENA.h, staged.flip ?? 1, { doubled: a.opponent.sambal });
     }
   }
-  if (staged.hero) drawHeroBanner(ctx, 'DAYA 10 vs 4 — LAWAN −6', 'Sambal Super: Cabai 5 ×2 = 10');
+  if (staged.hero) drawHeroBanner(ctx, 'DAYA 10 vs 4', 'LAWAN −6 NYAWA', 'Sambal Super: Cabai 5 × 2 = 10');
   if (staged.banner) drawBanner(ctx, staged.banner, staged.bannerSub);
   const stagedBoxes = handLayout(snap.player.hand.length);
   drawHandTray(ctx, stagedBoxes, handLabel(snap), '#37e0c8');

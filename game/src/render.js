@@ -595,18 +595,18 @@ export function drawCoverBackdrop(ctx) {
   ctx.restore();
 }
 
-export function drawHeroBanner(ctx, text, sub) {
+export function drawHeroBanner(ctx, line1, line2, sub) {
   ctx.save();
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = `bold 38px ${FONT}`;
-  const tw = ctx.measureText(text).width + 70;
-  const x = W / 2 - tw / 2, y = 446;
+  ctx.font = `bold 40px ${FONT}`;
+  const tw = Math.max(ctx.measureText(line1).width, ctx.measureText(line2).width) + 76;
+  const x = W / 2 - tw / 2, y = 432;
   ctx.shadowColor = 'rgba(0,0,0,0.6)';
   ctx.shadowBlur = 14;
   ctx.shadowOffsetY = 4;
-  rr(ctx, x, y, tw, 68, 16);
-  ctx.fillStyle = 'rgba(8,8,36,0.94)';
+  rr(ctx, x, y, tw, 78, 16);
+  ctx.fillStyle = 'rgba(8,8,36,0.95)';
   ctx.fill();
   ctx.shadowBlur = 0;
   ctx.shadowOffsetY = 0;
@@ -614,10 +614,13 @@ export function drawHeroBanner(ctx, text, sub) {
   ctx.lineWidth = 3;
   ctx.stroke();
   ctx.fillStyle = '#ffe98a';
-  ctx.fillText(text, W / 2, y + 27);
-  ctx.font = `bold 19px ${FONT}`;
+  ctx.fillText(line1, W / 2, y + 25);
+  ctx.font = `bold 27px ${FONT}`;
+  ctx.fillStyle = '#ff8a7a';
+  ctx.fillText(line2, W / 2, y + 54);
+  ctx.font = `bold 15px ${FONT}`;
   ctx.fillStyle = '#a8fff2';
-  ctx.fillText(sub, W / 2, y + 53);
+  ctx.fillText(sub, W / 2, y + 68);
   ctx.restore();
 }
 
